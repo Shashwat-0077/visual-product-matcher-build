@@ -24,13 +24,13 @@ const ProductPage: React.FC = () => {
     useEffect(() => {
         if (isLoading || initialized) return;
         fetchAllProducts();
-    }, [fetchAllProducts]);
+    }, [fetchAllProducts, isLoading]);
 
     return (
         <SidebarProvider
             defaultOpen={true}
             style={{
-                // @ts-expect-error faltu me error dera hai
+                // @ts-expect-error CSS Variables
                 '--sidebar-width': '25rem',
                 '--sidebar-width-mobile': '20rem',
             }}
