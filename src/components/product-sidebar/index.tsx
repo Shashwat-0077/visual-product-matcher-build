@@ -2,10 +2,10 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarTrigger } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/utils';
-import { UploadCloud, X } from 'lucide-react';
+import { UploadCloud, X, Image, Sparkles, Scan } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -13,6 +13,7 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
     const [image, setImage] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const [similarity, setSimilarity] = useState<number>(75);
+    const [isScanning, setIsScanning] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // --- Event Handlers ---
@@ -57,22 +58,28 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
     const removeImage = (): void => {
         setImage(null);
-        // Reset file input value to allow re-uploading the same file
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
+    };
+
+    const handleScan = async () => {
+        setIsScanning(true);
+        console.log({ image, similarity });
+        // Simulate scanning
+        setTimeout(() => setIsScanning(false), 2000);
     };
 
     // --- Render Logic ---
 
     const renderDropZone = () => (
         <motion.div
-            className={`relative flex flex-col items-center justify-center w-full px-8 py-20 border-2 border-dashed rounded-xl transition-all duration-300
-                ${
-                    isDragging
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                        : 'border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500'
-                }`}
+            className={cn(
+                'relative flex flex-col items-center justify-center w-full px-6 py-16 border-2 border-dashed rounded-2xl transition-all duration-300 cursor-pointer group',
+                isDragging
+                    ? 'border-black dark:border-white bg-black/5 dark:bg-white/5 shadow-2xl'
+                    : 'border-gray-300 dark:border-gray-700 hover:border-gray-900 dark:hover:border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900/50',
+            )}
             onDragOver={onDragOver}
             onDragLeave={onDragLeave}
             onDrop={onDrop}
@@ -88,18 +95,45 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                 onChange={onFileChange}
             />
             <motion.div
-                className="text-center cursor-pointer"
-                animate={isDragging ? { y: -5 } : { y: 0 }}
+                className="text-center"
+                animate={isDragging ? { y: -8 } : { y: 0 }}
                 transition={{ duration: 0.2 }}
             >
                 <motion.div
-                    animate={isDragging ? { scale: 1.2, rotate: [0, -10, 10, 0] } : { scale: 1 }}
-                    transition={{ duration: 0.3 }}
+                    className="relative mb-6"
+                    animate={isDragging ? { scale: 1.15, rotate: [0, -8, 8, 0] } : { scale: 1 }}
+                    transition={{ duration: 0.4 }}
                 >
-                    <UploadCloud className="w-16 h-16 mx-auto text-gray-400 dark:text-gray-500 mb-4" />
+                    <div className="relative">
+                        <UploadCloud className="w-20 h-20 mx-auto text-gray-900 dark:text-gray-100" />
+                        <motion.div
+                            className="absolute -top-1 -right-1"
+                            animate={{
+                                scale: isDragging ? [1, 1.2, 1] : 1,
+                                rotate: isDragging ? [0, 180, 360] : 0,
+                            }}
+                            transition={{ duration: 0.6, repeat: isDragging ? Infinity : 0 }}
+                        >
+                            <Sparkles className="w-6 h-6 text-gray-700 dark:text-gray-300" />
+                        </motion.div>
+                    </div>
                 </motion.div>
-                <p className="font-semibold text-gray-700 dark:text-gray-300">Click to upload or drag & drop</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">PNG, JPG, GIF up to 10MB</p>
+                <p className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Drop your image here</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">or click to browse</p>
+                <div className="flex items-center justify-center gap-2 text-xs text-gray-500 dark:text-gray-500">
+                    <Image className="w-4 h-4" />
+                    <span>PNG, JPG, GIF up to 10MB</span>
+                </div>
+            </motion.div>
+
+            {/* Animated border effect on hover */}
+            <motion.div
+                className="absolute inset-0 rounded-2xl pointer-events-none"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: isDragging ? 1 : 0 }}
+                transition={{ duration: 0.3 }}
+            >
+                <div className="absolute inset-0 rounded-2xl bg-black/5 dark:bg-white/5 blur-xl" />
             </motion.div>
         </motion.div>
     );
@@ -109,60 +143,108 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
             className="relative group w-full"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
         >
             <motion.div
-                className="relative w-full rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800"
+                className="relative w-full rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-800"
                 initial={{ scale: 0.95 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 0.3, delay: 0.1 }}
             >
                 {image && (
-                    <motion.img
-                        src={image}
-                        alt="Upload preview"
-                        className="w-full h-auto rounded-xl object-contain max-h-[500px]"
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.4, delay: 0.15 }}
-                    />
+                    <>
+                        <motion.img
+                            src={image}
+                            alt="Upload preview"
+                            className="w-full h-auto rounded-2xl object-contain max-h-[400px]"
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.4, delay: 0.15 }}
+                        />
+                        {/* Gradient overlay on hover */}
+                        <motion.div
+                            className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                            initial={{ opacity: 0 }}
+                        />
+                    </>
                 )}
             </motion.div>
+
+            {/* Remove button */}
             <motion.button
                 onClick={removeImage}
-                className="absolute top-3 right-3 w-8 h-8 bg-black/60 rounded-full flex items-center justify-center text-white
-                                opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-black/50 focus:ring-white"
+                className="absolute top-4 right-4 w-10 h-10 bg-black dark:bg-white rounded-full flex items-center justify-center text-white dark:text-black
+                    opacity-0 group-hover:opacity-100 transition-all duration-300 hover:shadow-2xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black dark:focus:ring-white"
                 aria-label="Remove image"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.3, delay: 0.3, type: 'spring', stiffness: 200 }}
-                whileHover={{ scale: 1.15 }}
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ duration: 0.4, delay: 0.3, type: 'spring', stiffness: 200 }}
+                whileHover={{ scale: 1.1, rotate: 90 }}
                 whileTap={{ scale: 0.9 }}
             >
                 <X className="w-5 h-5" />
             </motion.button>
+
+            {/* Image info badge */}
+            <motion.div
+                className="absolute bottom-4 left-4 px-3 py-1.5 bg-black/80 dark:bg-white/80 backdrop-blur-sm rounded-full flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 0, y: 0 }}
+                whileHover={{ opacity: 1 }}
+            >
+                <Image className="w-4 h-4 text-white dark:text-black" />
+                <span className="text-xs text-white dark:text-black font-medium">Ready to scan</span>
+            </motion.div>
         </motion.div>
     );
 
     return (
-        <Sidebar>
+        <Sidebar {...props}>
             <SidebarContent>
-                <SidebarHeader>Image Scanner</SidebarHeader>
-                <SidebarContent className="px-4">
+                <SidebarHeader className="border-b border-gray-200 dark:border-gray-800 pb-4">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-black dark:bg-white flex items-center justify-center shadow-lg">
+                            <Scan className="w-5 h-5 text-white dark:text-black" />
+                        </div>
+                        <div>
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Image Scanner</h2>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">AI-powered analysis</p>
+                        </div>
+                    </div>
+                </SidebarHeader>
+
+                <SidebarContent className="px-6 py-6">
                     <div className="flex flex-col space-y-8">
                         {/* Image Drop Zone Section */}
-                        <div className="space-y-2">{image ? renderImagePreview() : renderDropZone()}</div>
+                        <div className="space-y-3">
+                            <AnimatePresence mode="wait">
+                                {image ? renderImagePreview() : renderDropZone()}
+                            </AnimatePresence>
+                        </div>
 
                         {/* Similarity Score Slider Section */}
-                        <div className="space-y-3">
+                        <motion.div
+                            className="space-y-4 p-5 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.2 }}
+                        >
                             <div className="flex justify-between items-center">
-                                <label
-                                    htmlFor="similarity"
-                                    className="text-sm font-medium text-gray-700 dark:text-gray-300"
-                                >
-                                    Similarity Score
-                                </label>
-                                <Badge>{similarity}%</Badge>
+                                <div className="space-y-1">
+                                    <label
+                                        htmlFor="similarity"
+                                        className="text-sm font-semibold text-gray-900 dark:text-gray-100"
+                                    >
+                                        Similarity Threshold
+                                    </label>
+                                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                                        Adjust detection sensitivity
+                                    </p>
+                                </div>
+                                <Badge className="bg-black dark:bg-white text-white dark:text-black border-none px-3 py-1 text-sm font-bold shadow-lg">
+                                    {similarity}%
+                                </Badge>
                             </div>
                             <Slider
                                 min={0}
@@ -172,17 +254,43 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                                 onValueChange={([value]) => {
                                     setSimilarity(value);
                                 }}
+                                className="cursor-pointer"
                             />
-                        </div>
+                            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-500 pt-1">
+                                <span>Less strict</span>
+                                <span>More strict</span>
+                            </div>
+                        </motion.div>
                     </div>
                 </SidebarContent>
-                <SidebarFooter>
+
+                <SidebarFooter className="p-6 border-t border-gray-200 dark:border-gray-800">
                     <Button
-                        onClick={() => console.log({ image, similarity })}
-                        disabled={!image}
-                        size={'lg'}
+                        onClick={handleScan}
+                        disabled={!image || isScanning}
+                        size="lg"
+                        className="w-full bg-black dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-200 text-white dark:text-black font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
                     >
-                        Scan Image
+                        {isScanning ? (
+                            <motion.div
+                                className="flex items-center gap-2"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                            >
+                                <motion.div
+                                    animate={{ rotate: 360 }}
+                                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                                >
+                                    <Scan className="w-5 h-5" />
+                                </motion.div>
+                                Scanning...
+                            </motion.div>
+                        ) : (
+                            <motion.div className="flex items-center gap-2">
+                                <Scan className="w-5 h-5" />
+                                Scan Image
+                            </motion.div>
+                        )}
                     </Button>
                 </SidebarFooter>
             </SidebarContent>

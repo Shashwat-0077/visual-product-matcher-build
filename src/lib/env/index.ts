@@ -1,18 +1,12 @@
 import { z } from 'zod';
+import 'dotenv/config';
 
 // Define server-only environment variables
 const serverEnvSchema = z.object({
-    TURSO_CONNECTION_URL: z.url(),
-    TURSO_AUTH_TOKEN: z.string(),
-
-    BETTER_AUTH_SECRET: z.string(),
-    BETTER_AUTH_URL: z.string(),
-    GOOGLE_CLIENT_ID: z.string(),
-    GOOGLE_CLIENT_SECRET: z.string(),
-    NOTION_CLIENT_ID: z.string(),
-    NOTION_CLIENT_SECRET: z.string(),
-    NOTION_REDIRECT_URI: z.url(),
-    NOTION_AUTHORIZATION_URL: z.url(),
+    PINECONE_API_KEY: z.string(),
+    TURSO_DEV_CONNECTION_URL: z.string(), // For local development, can be any string
+    TURSO_CONNECTION_URL: z.string(),
+    TURSO_AUTH_TOKEN: z.string().optional(),
 });
 
 // Parse and validate server environment variables

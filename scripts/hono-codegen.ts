@@ -34,7 +34,7 @@ class HonoGenerator {
 
         return files.filter((file) => {
             const content = fs.readFileSync(file, 'utf-8');
-            return content.includes('"hono-codegen"');
+            return content.includes('"hono-codegen"') || content.includes("'hono-codegen'");
         });
     }
 

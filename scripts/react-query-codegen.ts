@@ -4,7 +4,7 @@ import { Project, SourceFile, SyntaxKind, VariableDeclaration } from 'ts-morph';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import pluralize, { singular } from 'pluralize';
+import pluralize from 'pluralize';
 
 import { convertZodToTypeScript } from './zod-to-ts-generator';
 
@@ -305,7 +305,7 @@ class ReactQueryCodeGenerator {
                     traverse(fullPath);
                 } else if (item === 'config.ts') {
                     const content = fs.readFileSync(fullPath, 'utf-8');
-                    if (content.includes('"react-query-codegen"')) {
+                    if (content.includes('"react-query-codegen"') || content.includes("'react-query-codegen'")) {
                         configFiles.push(fullPath);
                     }
                 }
@@ -655,7 +655,7 @@ class ReactQueryCodeGenerator {
         const resourceName = routeSegments[routeSegments.length - 1] || '';
 
         // Convert to singular form for better naming
-        const resourceSingular = singular(resourceName);
+        const resourceSingular = pluralize.singular(resourceName);
         const resourceCapitalized = this.capitalize(resourceSingular);
 
         // Handle different path patterns
@@ -663,7 +663,7 @@ class ReactQueryCodeGenerator {
 
         // Root collection endpoints
         if (route.path === '/' || route.path === '/all') {
-            if (method === 'get') return `useGet${pluralize(resourceCapitalized)}`;
+            if (method === 'get') return `useGet${pluralize.plural(resourceCapitalized)}`;
             if (method === 'post') return `useCreate${resourceCapitalized}`;
         }
 
@@ -693,7 +693,7 @@ class ReactQueryCodeGenerator {
         // Custom endpoints (e.g., /search, /export, /analytics)
         if (pathSegments.length === 1 && !pathSegments[0].startsWith(':')) {
             const action = this.capitalize(pathSegments[0]);
-            if (method === 'get') return `use${action}${pluralize(resourceCapitalized)}`;
+            if (method === 'get') return `use${action}${pluralize.plural(resourceCapitalized)}`;
             if (method === 'post') return `use${action}${resourceCapitalized}`;
         }
 
