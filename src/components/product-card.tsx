@@ -1,15 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ViewMode } from '@/stores/product-view';
-
-interface Product {
-    pid: string;
-    name: string;
-    price: string;
-    description: string;
-    imageUrl: string;
-    category: string;
-}
+import { ViewMode } from '@/modules/products/store/product-view';
+import { Product } from '@/types';
 
 interface ProductCardProps {
     item: Product;

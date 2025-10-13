@@ -2,18 +2,28 @@
 
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { UploadSidebar } from '@/components/product-sidebar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import SidebarButton from '@/components/product-sidebar/sidebar-button';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Filter, Grid, List, AlertCircle } from 'lucide-react';
-import { useViewStore } from '@/stores/product-view';
+import { useViewStore } from '@/modules/products/store/product-view';
 import { ProductCard } from '@/components/product-card';
 import { useGetProducts } from '@/modules/products/api/client';
+import { useProductStore } from '@/modules/products/store/product';
 
 const ProductPage: React.FC = () => {
     const { viewMode, setViewMode } = useViewStore();
-    const { data: products, isLoading, error } = useGetProducts();
+
+    const products = useProductStore((state) => state.products);
+    const fetchAllProducts = useProductStore((state) => state.fetchAllProducts);
+    const isLoading = useProductStore((state) => state.isLoading);
+    const error = useProductStore((state) => state.error);
+
+    useEffect(() => {
+        if (isLoading) return;
+        fetchAllProducts();
+    }, [fetchAllProducts]);
 
     return (
         <SidebarProvider
@@ -87,7 +97,7 @@ const ProductPage: React.FC = () => {
                     {isLoading && (
                         <div className="flex items-center justify-center h-full">
                             <div className="text-center">
-                                <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-blue-500 dark:border-gray-700 dark:border-t-blue-400"></div>
+                                <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-black dark:border-gray-700 dark:border-t-black"></div>
                                 <p className="mt-4 text-gray-600 dark:text-gray-400">Loading products...</p>
                             </div>
                         </div>
@@ -124,7 +134,7 @@ const ProductPage: React.FC = () => {
                                     No products found
                                 </p>
                                 <p className="text-gray-600 dark:text-gray-400">
-                                    Start by uploading or creating your first product
+                                    Upload a new image, or change filters
                                 </p>
                             </div>
                         </div>

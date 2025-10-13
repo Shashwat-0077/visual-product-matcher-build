@@ -253,10 +253,12 @@ interface RouteInfo {
     hasParams: boolean;
     hasQuery: boolean;
     hasJson: boolean;
+    hasForm: boolean; // ADD THIS
     paramNames: string[];
     paramsZodType?: string;
     queryZodType?: string;
     jsonZodType?: string;
+    formZodType?: string; // ADD THIS
     queryOptions?: string;
     mutationOptions?: string;
     queryHookName?: string;
@@ -457,10 +459,12 @@ class ReactQueryCodeGenerator {
         let hasParams = false;
         let hasQuery = false;
         let hasJson = false;
+        let hasForm = false; // ADD THIS
         let paramNames: string[] = [];
         let paramsZodType: string | undefined;
         let queryZodType: string | undefined;
         let jsonZodType: string | undefined;
+        let formZodType: string | undefined;
         let queryOptions: string | undefined;
         let mutationOptions: string | undefined;
         let queryHookName: string | undefined; // New field for custom hook name
@@ -476,11 +480,13 @@ class ReactQueryCodeGenerator {
                 paramsZodType = typeArgs[1]?.getText();
                 queryZodType = typeArgs[2]?.getText();
                 jsonZodType = typeArgs[3]?.getText();
+                formZodType = typeArgs[4]?.getText();
 
                 // Set flags based on presence of non-empty Zod types
                 hasParams = !!(paramsZodType && !this.isEmptyZodType(paramsZodType));
                 hasQuery = !!(queryZodType && !this.isEmptyZodType(queryZodType));
                 hasJson = !!(jsonZodType && !this.isEmptyZodType(jsonZodType));
+                hasForm = !!(formZodType && !this.isEmptyZodType(formZodType));
             }
         }
 
@@ -569,10 +575,12 @@ class ReactQueryCodeGenerator {
                 hasParams,
                 hasQuery,
                 hasJson,
+                hasForm,
                 paramNames,
                 paramsZodType,
                 queryZodType,
                 jsonZodType,
+                formZodType,
                 queryOptions,
                 mutationOptions,
                 queryHookName, // Include the custom hook name
@@ -856,6 +864,18 @@ class ReactQueryCodeGenerator {
         const requestTypeName = this.generateTypeName(route, routeName, 'Request');
         const responseTypeName = this.generateTypeName(route, routeName, 'Response');
 
+        // Handle form data type if form validators exist
+        let formTypeDefinition = '';
+        let requestType = requestTypeName;
+
+        if (route.hasForm && route.formZodType && !this.isEmptyZodType(route.formZodType)) {
+            const formTypeName = this.generateTypeName(route, routeName, 'FormData');
+            const formTypeDefinitionContent = this.convertZodSchemaToType(route.formZodType);
+            formTypeDefinition = `type ${formTypeName} = ${formTypeDefinitionContent};
+`;
+            requestType = formTypeName;
+        }
+
         let mutationOptionsSpread = '';
         if (route.mutationOptions) {
             mutationOptionsSpread = `
@@ -874,7 +894,7 @@ class ReactQueryCodeGenerator {
             if (route.includeOnSuccess) {
                 callbackTypes.push(`onSuccess?: (
     data: ${responseTypeName},
-    variables: ${requestTypeName},
+    variables: ${requestType},
     context: unknown
 ) => void`);
                 callbackParams.push('onSuccess');
@@ -891,7 +911,7 @@ class ReactQueryCodeGenerator {
             if (route.includeOnError) {
                 callbackTypes.push(`onError?: (
     error: Error,
-    variables: ${requestTypeName},
+    variables: ${requestType},
     context: unknown
 ) => void`);
                 callbackParams.push('onError');
@@ -920,7 +940,9 @@ ${callbackTypes.join(';\n')};
         ${callbackImplementations.join(',\n        ')},`
                     : '';
 
-            return `type ${requestTypeName} = InferRequestType<
+            // Generate type definitions at the top
+            let typeDefinitions = formTypeDefinition;
+            typeDefinitions += `type ${requestTypeName} = InferRequestType<
     (typeof client.api.v1)${routeNamePath}${clientPath}["${methodCall}"]
 >;
 type ${responseTypeName} = InferResponseType<
@@ -928,10 +950,20 @@ type ${responseTypeName} = InferResponseType<
     200
 >;
 
-export const ${hookName} = (${functionParams}) => {
-    return useMutation<${responseTypeName}, Error, ${requestTypeName}>({
+`;
+
+            // Determine mutation function implementation based on form vs json
+            let mutationFnBody = '';
+            if (route.hasForm) {
+                mutationFnBody = `const response = await client.api.v1${routeNamePath}${clientPath}.${methodCall}(props);`;
+            } else {
+                mutationFnBody = `const response = await client.api.v1${routeNamePath}${clientPath}.${methodCall}(props);`;
+            }
+
+            return `${typeDefinitions}export const ${hookName} = (${functionParams}) => {
+    return useMutation<${responseTypeName}, Error, ${requestType}>({
         mutationFn: async (props) => {
-    const response = await client.api.v1${routeNamePath}${clientPath}.${methodCall}(props);
+    ${mutationFnBody}
 
     if (!response.ok) {
         const error = await response.json();
@@ -950,7 +982,10 @@ export const ${hookName} = (${functionParams}) => {
 `;
         } else {
             // Generate hook without callback parameters (original behavior)
-            return `type ${requestTypeName} = InferRequestType<
+
+            // Generate type definitions at the top
+            let typeDefinitions = formTypeDefinition;
+            typeDefinitions += `type ${requestTypeName} = InferRequestType<
     (typeof client.api.v1)${routeNamePath}${clientPath}["${methodCall}"]
 >;
 type ${responseTypeName} = InferResponseType<
@@ -958,8 +993,10 @@ type ${responseTypeName} = InferResponseType<
     200
 >;
 
-export const ${hookName} = () => {
-    return useMutation<${responseTypeName}, Error, ${requestTypeName}>({
+`;
+
+            return `${typeDefinitions}export const ${hookName} = () => {
+    return useMutation<${responseTypeName}, Error, ${requestType}>({
         mutationFn: async (props) => {
     const response = await client.api.v1${routeNamePath}${clientPath}.${methodCall}(props);
 

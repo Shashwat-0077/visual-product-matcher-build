@@ -14,6 +14,7 @@ interface ParsedRoute {
         params?: string;
         json?: string;
         query?: string;
+        form?: string;
     };
     handlerBody: string;
 }
@@ -354,7 +355,14 @@ class HonoGenerator {
             const value = prop.getInitializer()?.getText();
 
             if (value) {
-                validators[propName] = value;
+                // Handle both 'json' and 'form' as key names
+                if (propName === 'json') {
+                    validators.json = value;
+                } else if (propName === 'form') {
+                    validators.form = value; // ADD THIS
+                } else {
+                    validators[propName] = value;
+                }
 
                 // Add zod import if needed
                 if (value.includes('z.')) {
@@ -442,6 +450,10 @@ class HonoGenerator {
         }
         if (route.validators.json) {
             args.push(`zValidator("json", ${route.validators.json})`);
+        }
+        if (route.validators.form) {
+            // ADD THIS
+            args.push(`zValidator("form", ${route.validators.form})`);
         }
         if (route.validators.query) {
             args.push(`zValidator("query", ${route.validators.query})`);

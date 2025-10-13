@@ -5,10 +5,11 @@ import type { UseQueryOptions, UseMutationOptions, QueryKey } from '@tanstack/re
 import type { RouteConfig, HttpMethod, ApiResponse } from '@/types';
 
 export function defineRoute<
-    TVariables extends Record<string, unknown>,
+    TVariables extends Record<string, unknown> = Record<string, unknown>,
     TParams extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
     TQuery extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
     TBody extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
+    TForm extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
     TResponseData = unknown,
 >(config: {
     path: string;
@@ -19,8 +20,9 @@ export function defineRoute<
         params?: TParams;
         query?: TQuery;
         json?: TBody;
+        form?: TForm;
     };
-    handler: RouteConfig<TVariables, TParams, TQuery, TBody, TResponseData>['handler'];
+    handler: RouteConfig<TVariables, TParams, TQuery, TBody, TForm, TResponseData>['handler'];
 
     // TanStack Query options
     queryOptions?: Omit<
@@ -29,14 +31,14 @@ export function defineRoute<
     >;
 
     mutationOptions?: Omit<
-        UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody>, unknown>,
+        UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody> | z.infer<TForm>, unknown>,
         'mutationFn'
     >;
     queryKey?: string[];
 
     includeOnSuccess?: () => void;
     includeOnError?: () => void;
-}): RouteConfig<TVariables, TParams, TQuery, TBody, TResponseData> {
+}): RouteConfig<TVariables, TParams, TQuery, TBody, TForm, TResponseData> {
     return {
         middlewares: [],
         // eslint-disable-next-line
@@ -50,6 +52,7 @@ export function defineRouteWithVariables<TVariables extends Record<string, unkno
         TParams extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
         TQuery extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
         TBody extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
+        TForm extends z.ZodTypeAny = z.ZodObject<Record<string, never>>,
         TResponseData = unknown,
     >(config: {
         path: string;
@@ -60,8 +63,9 @@ export function defineRouteWithVariables<TVariables extends Record<string, unkno
             params?: TParams;
             query?: TQuery;
             json?: TBody;
+            form?: TForm;
         };
-        handler: RouteConfig<TVariables, TParams, TQuery, TBody, TResponseData>['handler'];
+        handler: RouteConfig<TVariables, TParams, TQuery, TBody, TForm, TResponseData>['handler'];
 
         // TanStack Query options
         queryOptions?: Omit<
@@ -70,20 +74,21 @@ export function defineRouteWithVariables<TVariables extends Record<string, unkno
         >;
 
         mutationOptions?: Omit<
-            UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody>, unknown>,
+            UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody> | z.infer<TForm>, unknown>,
             'mutationFn'
         >;
         queryKey?: string[];
 
         includeOnSuccess?: () => void;
         includeOnError?: () => void;
-    }): RouteConfig<TVariables, TParams, TQuery, TBody, TResponseData> {
+    }): RouteConfig<TVariables, TParams, TQuery, TBody, TForm, TResponseData> {
         return {
             middlewares: config.middlewares || [],
             validators: {
                 params: config.validators?.params,
                 query: config.validators?.query,
-                body: config.validators?.json,
+                json: config.validators?.json,
+                form: config.validators?.form,
             },
             queryOptions: config.queryOptions,
             mutationOptions: config.mutationOptions,

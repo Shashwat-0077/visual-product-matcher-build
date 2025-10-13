@@ -3,7 +3,6 @@ import fetch from 'node-fetch';
 
 let client: any;
 
-/** Initialize Gradio client once (lazy) */
 async function getClient() {
     if (!client) {
         client = await Client.connect('shashwat0077/view-matcher-api');
@@ -11,9 +10,6 @@ async function getClient() {
     return client;
 }
 
-/**
- * Get image embedding from a public URL
- */
 export async function getImageEmbeddingFromUrl(imageUrl: string) {
     const client = await getClient();
 
@@ -28,12 +24,9 @@ export async function getImageEmbeddingFromUrl(imageUrl: string) {
     });
 
     // Return embedding array
-    return result.data;
+    return result.data[0].embedding as number[];
 }
 
-/**
- * Get image embedding from a File (e.g. user upload)
- */
 export async function getImageEmbeddingFromFile(file: File | Blob) {
     const client = await getClient();
 
@@ -42,5 +35,5 @@ export async function getImageEmbeddingFromFile(file: File | Blob) {
         input_image: file,
     });
 
-    return result.data;
+    return result.data[0].embedding as number[];
 }

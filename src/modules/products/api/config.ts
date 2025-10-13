@@ -2,7 +2,12 @@
 'hono-codegen';
 'react-query-codegen';
 
-import { fetchAllProducts, fetchProductById, fetchProductsByIds } from '@/modules/products/api/handlers/read';
+import {
+    fetchAllProducts,
+    fetchProductById,
+    fetchProductsByCosineSimilarity,
+    fetchProductsByIds,
+} from '@/modules/products/api/handlers/read';
 import { defineRoute } from '@/utils';
 import { z } from 'zod';
 
@@ -60,6 +65,32 @@ const collectionRouteConfigs = [
         handler: async (c) => {
             const { ids } = c.req.valid('json');
             const response = await fetchProductsByIds(ids);
+
+            if (!response.ok) {
+                return c.json(response.error, 500);
+            }
+
+            return c.json(response.products, 200);
+        },
+        includeOnError: () => {},
+        includeOnSuccess: () => {},
+    }),
+
+    defineRoute({
+        path: '/by-image',
+        method: 'POST',
+        middlewares: [],
+        queryHookName: 'useProductsByImage',
+        validators: {
+            form: z.object({
+                photo: z.instanceof(File),
+                min_similarity_score: z.coerce.number().min(0).max(1).optional(),
+            }),
+        },
+        handler: async (c) => {
+            const { photo, min_similarity_score } = c.req.valid('form');
+
+            const response = await fetchProductsByCosineSimilarity(photo, min_similarity_score ?? 0.8);
 
             if (!response.ok) {
                 return c.json(response.error, 500);

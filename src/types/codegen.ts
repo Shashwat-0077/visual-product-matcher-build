@@ -8,6 +8,7 @@ type ValidatedContext<
     TParams extends z.ZodSchema = z.ZodSchema,
     TQuery extends z.ZodSchema = z.ZodSchema,
     TBody extends z.ZodSchema = z.ZodSchema,
+    TForm extends z.ZodSchema = z.ZodSchema,
     TVariables extends Record<string, unknown> = Record<string, unknown>,
 > = Context<{
     Variables: TVariables;
@@ -17,6 +18,7 @@ type ValidatedContext<
         valid(target: 'param'): z.infer<TParams>;
         valid(target: 'query'): z.infer<TQuery>;
         valid(target: 'json'): z.infer<TBody>;
+        valid(target: 'form'): z.infer<TForm>;
     };
 };
 
@@ -32,6 +34,7 @@ export interface RouteConfig<
     TParams extends z.ZodSchema = z.ZodSchema,
     TQuery extends z.ZodSchema = z.ZodSchema,
     TBody extends z.ZodSchema = z.ZodSchema,
+    TForm extends z.ZodSchema = z.ZodSchema,
     TResponseData = unknown,
 > {
     path: string;
@@ -41,9 +44,10 @@ export interface RouteConfig<
     validators: {
         params?: TParams;
         query?: TQuery;
-        body?: TBody;
+        json?: TBody;
+        form?: TForm;
     };
-    handler: (c: ValidatedContext<TParams, TQuery, TBody, TVariables>) => Promise<Response> | Response;
+    handler: (c: ValidatedContext<TParams, TQuery, TBody, TForm, TVariables>) => Promise<Response> | Response;
     queryKey?: string[];
     // TanStack Query options
     queryOptions?: Omit<
@@ -52,7 +56,7 @@ export interface RouteConfig<
     >;
 
     mutationOptions?: Omit<
-        UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody>, unknown>,
+        UseMutationOptions<ApiResponse<TResponseData>, Error, z.infer<TBody> | z.infer<TForm>, unknown>,
         'mutationFn'
     >;
 

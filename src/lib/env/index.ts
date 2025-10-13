@@ -4,6 +4,7 @@ import 'dotenv/config';
 // Define server-only environment variables
 const serverEnvSchema = z.object({
     PINECONE_API_KEY: z.string(),
+    PINECONE_INDEX_NAME: z.string(),
     TURSO_DEV_CONNECTION_URL: z.string(), // For local development, can be any string
     TURSO_CONNECTION_URL: z.string(),
     TURSO_AUTH_TOKEN: z.string().optional(),

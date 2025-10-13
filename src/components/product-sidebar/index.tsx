@@ -5,22 +5,24 @@ import { Button } from '@/components/ui/button';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/utils';
-import { UploadCloud, X, Image, Sparkles, Scan } from 'lucide-react';
+import { UploadCloud, X, Image, Sparkles, Scan, AlertCircle } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useProductStore } from '@/modules/products/store/product';
 
 export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const [image, setImage] = useState<string | null>(null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const [similarity, setSimilarity] = useState<number>(75);
-    const [isScanning, setIsScanning] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // --- Event Handlers ---
+    const { fetchProductsByImage, isLoading, error, initialized } = useProductStore();
 
     const handleFileSelect = (files: FileList | null): void => {
         if (files && files[0] && files[0].type.startsWith('image/')) {
             const file = files[0];
+            setImageFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setImage(reader.result as string);
@@ -58,16 +60,20 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
     const removeImage = (): void => {
         setImage(null);
+        setImageFile(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
     };
 
     const handleScan = async () => {
-        setIsScanning(true);
-        console.log({ image, similarity });
-        // Simulate scanning
-        setTimeout(() => setIsScanning(false), 2000);
+        if (!imageFile || isLoading) return;
+
+        try {
+            await fetchProductsByImage(imageFile, similarity / 100);
+        } catch (err) {
+            console.error('Scan failed:', err);
+        }
     };
 
     // --- Render Logic ---
@@ -149,7 +155,7 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
             <motion.div
                 className="relative w-full rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-800"
                 initial={{ scale: 0.95 }}
-                animate={{ scale: 1 }}
+                animate={{ scale: isLoading ? 0.95 : 1 }}
                 transition={{ duration: 0.3, delay: 0.1 }}
             >
                 {image && (
@@ -159,14 +165,61 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                             alt="Upload preview"
                             className="w-full h-auto rounded-2xl object-contain max-h-[400px]"
                             initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.4, delay: 0.15 }}
+                            animate={{
+                                opacity: 1,
+                                scale: 1,
+                            }}
+                            transition={{ duration: 0.4 }}
                         />
                         {/* Gradient overlay on hover */}
                         <motion.div
                             className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                             initial={{ opacity: 0 }}
                         />
+
+                        {/* Twinkling stars animation during scanning */}
+                        <AnimatePresence>
+                            {isLoading && (
+                                <div className="absolute inset-0 pointer-events-none">
+                                    {[...Array(12)].map((_, i) => (
+                                        <motion.div
+                                            key={i}
+                                            className="absolute"
+                                            style={{
+                                                left: `${Math.random() * 100}%`,
+                                                top: `${Math.random() * 100}%`,
+                                            }}
+                                            initial={{ opacity: 0, scale: 0 }}
+                                            animate={{
+                                                opacity: [0, 1, 0],
+                                                scale: [0, 1, 0],
+                                            }}
+                                            transition={{
+                                                duration: 2,
+                                                repeat: Infinity,
+                                                delay: i * 0.15,
+                                                ease: 'easeInOut',
+                                            }}
+                                        >
+                                            <svg
+                                                width="20"
+                                                height="22"
+                                                viewBox="0 0 1474 1648"
+                                                fill="none"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                className="text-black dark:text-white"
+                                            >
+                                                <path
+                                                    d="M0.5 868.727C233 868.727 759 1024.58 759 1648C759 1024.58 1254.33 868.727 1473.5 868.727C1254.33 868.727 759 694.982 759 0C759 694.982 233 868.727 0.5 868.727Z"
+                                                    fill="currentColor"
+                                                    stroke="currentColor"
+                                                />
+                                            </svg>
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            )}
+                        </AnimatePresence>
                     </>
                 )}
             </motion.div>
@@ -261,17 +314,41 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                                 <span>More strict</span>
                             </div>
                         </motion.div>
+
+                        {/* Error message */}
+                        <AnimatePresence>
+                            {error && (
+                                <motion.div
+                                    className="flex items-start gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800"
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                >
+                                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                                    <div className="flex-1">
+                                        <p className="text-sm font-medium text-red-900 dark:text-red-200">
+                                            {error.message || 'An error occurred during scanning'}
+                                        </p>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </SidebarContent>
 
                 <SidebarFooter className="p-6 border-t border-gray-200 dark:border-gray-800">
                     <Button
                         onClick={handleScan}
-                        disabled={!image || isScanning}
+                        disabled={!image || isLoading}
                         size="lg"
                         className="w-full bg-black dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-200 text-white dark:text-black font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
                     >
-                        {isScanning ? (
+                        {!initialized ? (
+                            <motion.div className="flex items-center gap-2">
+                                <Scan className="w-5 h-5" />
+                                Scan Image
+                            </motion.div>
+                        ) : isLoading ? (
                             <motion.div
                                 className="flex items-center gap-2"
                                 initial={{ opacity: 0 }}
