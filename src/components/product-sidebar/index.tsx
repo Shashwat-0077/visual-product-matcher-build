@@ -1,13 +1,14 @@
 'use client';
 
+import { UploadCloud, X, Image, Sparkles, Scan, AlertCircle } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/utils';
-import { UploadCloud, X, Image, Sparkles, Scan, AlertCircle } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useProductStore } from '@/modules/products/store/product';
 
 export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

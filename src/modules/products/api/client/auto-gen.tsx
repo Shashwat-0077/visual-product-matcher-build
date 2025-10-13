@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { InferRequestType, InferResponseType } from 'hono';
+
 import { client } from '@/lib/rpc';
 
 export const useGetProducts = () => {

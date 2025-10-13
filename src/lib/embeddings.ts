@@ -1,6 +1,7 @@
 import { Client } from '@gradio/client';
 import fetch from 'node-fetch';
 
+// eslint-disable-next-line
 let client: any;
 
 async function getClient() {

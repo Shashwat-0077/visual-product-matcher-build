@@ -1,15 +1,15 @@
 'use client';
 
+import React, { useEffect } from 'react';
+import { Search, Filter, Grid, List, AlertCircle } from 'lucide-react';
+
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { UploadSidebar } from '@/components/product-sidebar';
-import React, { useEffect } from 'react';
 import SidebarButton from '@/components/product-sidebar/sidebar-button';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Filter, Grid, List, AlertCircle } from 'lucide-react';
 import { useViewStore } from '@/modules/products/store/product-view';
 import { ProductCard } from '@/components/product-card';
-import { useGetProducts } from '@/modules/products/api/client';
 import { useProductStore } from '@/modules/products/store/product';
 
 const ProductPage: React.FC = () => {
@@ -19,9 +19,10 @@ const ProductPage: React.FC = () => {
     const fetchAllProducts = useProductStore((state) => state.fetchAllProducts);
     const isLoading = useProductStore((state) => state.isLoading);
     const error = useProductStore((state) => state.error);
+    const initialized = useProductStore((state) => state.initialized);
 
     useEffect(() => {
-        if (isLoading) return;
+        if (isLoading || initialized) return;
         fetchAllProducts();
     }, [fetchAllProducts]);
 
@@ -29,7 +30,7 @@ const ProductPage: React.FC = () => {
         <SidebarProvider
             defaultOpen={true}
             style={{
-                // @ts-ignore
+                // @ts-expect-error faltu me error dera hai
                 '--sidebar-width': '25rem',
                 '--sidebar-width-mobile': '20rem',
             }}
