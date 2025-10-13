@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from 'drizzle-zod';
+
 import { Products } from '@/db/schema';
 
 // Create base schemas from the Drizzle table

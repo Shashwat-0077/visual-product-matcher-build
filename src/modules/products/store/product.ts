@@ -1,6 +1,7 @@
+import { create } from 'zustand';
+
 import { client } from '@/lib/rpc';
 import { Product } from '@/types';
-import { create } from 'zustand';
 
 interface ProductStore {
     products: Product[];

@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "clear": "rm -rf .next",
-    "format": "pnpm lint --fix --dir src",
+    "format": "pnpm lint --fix src",
     "add:ui": "pnpm dlx shadcn@latest add",
     "db:local": "turso dev --db-file ./drizzle/local-db.db",
     "db:generate": "drizzle-kit generate",

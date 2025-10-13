@@ -2,6 +2,8 @@
 'hono-codegen';
 'react-query-codegen';
 
+import { z } from 'zod';
+
 import {
     fetchAllProducts,
     fetchProductById,
@@ -9,7 +11,6 @@ import {
     fetchProductsByIds,
 } from '@/modules/products/api/handlers/read';
 import { defineRoute } from '@/utils';
-import { z } from 'zod';
 
 const collectionRouteConfigs = [
     defineRoute({

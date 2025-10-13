@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { Button } from '@/components/ui/button';
 import { ViewMode } from '@/modules/products/store/product-view';
 import { Product } from '@/types';

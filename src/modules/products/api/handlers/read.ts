@@ -1,8 +1,9 @@
 import z from 'zod';
+import { eq, inArray } from 'drizzle-orm';
+
 import { db } from '@/db';
 import { Products } from '@/db/schema';
 import { ProductSchema } from '@/modules/products/schema/types';
-import { eq, inArray } from 'drizzle-orm';
 import { getImageEmbeddingFromFile } from '@/lib/embeddings';
 import { pineconeIndex } from '@/lib/pinecone';
 
