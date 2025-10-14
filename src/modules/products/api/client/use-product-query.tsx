@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+
 import { IMAGE_SEARCH, ALL } from '@/constants';
 import { client } from '@/lib/rpc';
 

@@ -1,5 +1,6 @@
-import { ALL, IMAGE_SEARCH } from '@/constants';
 import { create } from 'zustand';
+
+import { ALL, IMAGE_SEARCH } from '@/constants';
 
 export type ViewMode = 'grid' | 'list';
 
