@@ -39,7 +39,7 @@ The system employs a three-tier architecture that cleanly separates concerns:
 
 ```
 ┌─────────────────┐      ┌──────────────────┐      ┌─────────────────┐
-│   Next.js UI    │─────▶│  Hono API Layer  │─────▶│  Vector Search  │
+│   Next.js UI    │─────▶│  Hono API Layer  │────▶│  Vector Search  │
 │   (Frontend)    │      │   (Backend)      │      │   (Pinecone)    │
 └─────────────────┘      └──────────────────┘      └─────────────────┘
                                   │                          │
