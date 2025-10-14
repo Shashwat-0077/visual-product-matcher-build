@@ -1,0 +1,6 @@
+transformers
+torch
+Pillow
+requests
+gradio
+numpy
