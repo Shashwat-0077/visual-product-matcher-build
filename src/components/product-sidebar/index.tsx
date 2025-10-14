@@ -10,7 +10,9 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/compone
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/utils';
-import { useProductStore } from '@/modules/products/store/product';
+import { useFileStore } from '@/store/uploaded-file';
+import { useProductStore } from '@/modules/products/store';
+import { ALL, IMAGE_SEARCH } from '@/constants';
 
 export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const [image, setImage] = useState<string | null>(null);
@@ -22,7 +24,13 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
     const [urlError, setUrlError] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { fetchProductsByImage, isLoading, error, initialized } = useProductStore();
+    const setFile = useFileStore((state) => state.setFile);
+    const setMinSimilarityScore = useFileStore((state) => state.setMinSimilarityScore);
+
+    const isLoading = useProductStore((state) => state.isLoading);
+    const initialized = useProductStore((state) => state.initialized);
+    const setDataBy = useProductStore((state) => state.setDataBy);
+    const error = useProductStore((state) => state.error);
 
     const handleFileSelect = (files: FileList | null): void => {
         if (files && files[0] && files[0].type.startsWith('image/')) {
@@ -65,6 +73,8 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
     const removeImage = (): void => {
         setImage(null);
+        setFile(null);
+        setDataBy(ALL);
         setImageFile(null);
         setImageUrl('');
         setUrlError('');
@@ -75,12 +85,9 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
     const handleScan = async () => {
         if (!imageFile || isLoading) return;
-
-        try {
-            await fetchProductsByImage(imageFile, similarity / 100);
-        } catch (err) {
-            console.error('Scan failed:', err);
-        }
+        setFile(imageFile);
+        setMinSimilarityScore(similarity);
+        setDataBy(IMAGE_SEARCH);
     };
 
     const handleUrlLoad = async () => {
@@ -470,7 +477,7 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                                     <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
                                     <div className="flex-1">
                                         <p className="text-sm font-medium text-red-900 dark:text-red-200">
-                                            {error.message || 'An error occurred during scanning'}
+                                            {error || 'An error occurred during scanning'}
                                         </p>
                                     </div>
                                 </motion.div>

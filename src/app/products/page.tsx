@@ -8,23 +8,45 @@ import { UploadSidebar } from '@/components/product-sidebar';
 import SidebarButton from '@/components/product-sidebar/sidebar-button';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useViewStore } from '@/modules/products/store/product-view';
 import { ProductCard } from '@/components/product-card';
-import { useProductStore } from '@/modules/products/store/product';
+import { useProductStore } from '@/modules/products/store';
+import { useProductQuery } from '@/modules/products/api/client';
+import { useFileStore } from '@/store/uploaded-file';
+import { ALL } from '@/constants';
 
 const ProductPage: React.FC = () => {
-    const { viewMode, setViewMode } = useViewStore();
+    const { viewMode, setViewMode, dataBy } = useProductStore();
+    const file = useFileStore((state) => state.file);
+    const setLoading = useProductStore((state) => state.setIsLoading);
+    const setInitialized = useProductStore((state) => state.setInitialized);
+    const setError = useProductStore((state) => state.setError);
+    const similarity = useFileStore((state) => state.minSimilarityScore);
 
-    const products = useProductStore((state) => state.products);
-    const fetchAllProducts = useProductStore((state) => state.fetchAllProducts);
-    const isLoading = useProductStore((state) => state.isLoading);
-    const error = useProductStore((state) => state.error);
-    const initialized = useProductStore((state) => state.initialized);
+    const {
+        data: products,
+        isLoading,
+        error,
+    } = useProductQuery(
+        dataBy === ALL
+            ? { mode: dataBy, enabled: true }
+            : { mode: dataBy, photo: file, minSimilarityScore: similarity / 100 },
+    );
+
+    console.log({
+        products,
+    });
 
     useEffect(() => {
-        if (isLoading || initialized) return;
-        fetchAllProducts();
-    }, [fetchAllProducts, isLoading]);
+        setInitialized(true);
+    }, [products, setInitialized]);
+
+    useEffect(() => {
+        setLoading(isLoading);
+    }, [isLoading, setLoading]);
+
+    useEffect(() => {
+        setError(error ? (error as Error).message : null);
+    }, [error, setError]);
 
     return (
         <SidebarProvider
