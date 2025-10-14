@@ -1,6 +1,6 @@
 'use client';
 
-import { UploadCloud, X, Image, Sparkles, Scan, AlertCircle } from 'lucide-react';
+import { UploadCloud, X, Image, Sparkles, Scan, AlertCircle, Link2 } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/utils';
 import { useProductStore } from '@/modules/products/store/product';
 
@@ -16,6 +17,9 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const [similarity, setSimilarity] = useState<number>(75);
+    const [uploadMode, setUploadMode] = useState<'file' | 'url'>('file');
+    const [imageUrl, setImageUrl] = useState<string>('');
+    const [urlError, setUrlError] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const { fetchProductsByImage, isLoading, error, initialized } = useProductStore();
@@ -62,6 +66,8 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
     const removeImage = (): void => {
         setImage(null);
         setImageFile(null);
+        setImageUrl('');
+        setUrlError('');
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -74,6 +80,43 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
             await fetchProductsByImage(imageFile, similarity / 100);
         } catch (err) {
             console.error('Scan failed:', err);
+        }
+    };
+
+    const handleUrlLoad = async () => {
+        if (!imageUrl.trim()) {
+            setUrlError('Please enter a valid URL');
+            return;
+        }
+
+        setUrlError('');
+
+        try {
+            // Fetch the image from URL
+            const response = await fetch(imageUrl);
+            if (!response.ok) throw new Error('Failed to load image');
+
+            const blob = await response.blob();
+
+            // Check if it's an image
+            if (!blob.type.startsWith('image/')) {
+                setUrlError('URL does not point to a valid image');
+                return;
+            }
+
+            // Create a File object from the blob
+            const file = new File([blob], 'url-image.jpg', { type: blob.type });
+            setImageFile(file);
+
+            // Create preview
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImage(reader.result as string);
+            };
+            reader.readAsDataURL(blob);
+        } catch (err) {
+            setUrlError('Failed to load image from URL. Please check the URL and try again.');
+            console.error('URL load failed:', err);
         }
     };
 
@@ -262,7 +305,7 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
                             <Scan className="w-5 h-5 text-white dark:text-black" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Image Scanner</h2>
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">VPM</h2>
                             <p className="text-xs text-gray-500 dark:text-gray-400">AI-powered analysis</p>
                         </div>
                     </div>
@@ -270,10 +313,109 @@ export function UploadSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
 
                 <SidebarContent className="px-6 py-6">
                     <div className="flex flex-col space-y-8">
-                        {/* Image Drop Zone Section */}
+                        {/* Upload Mode Toggle */}
+                        <div className="flex gap-2 p-1 bg-gray-100 dark:bg-gray-900 rounded-xl">
+                            <button
+                                onClick={() => setUploadMode('file')}
+                                className={cn(
+                                    'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-300',
+                                    uploadMode === 'file'
+                                        ? 'bg-black dark:bg-white text-white dark:text-black shadow-lg'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100',
+                                )}
+                            >
+                                <div className="flex items-center justify-center gap-2">
+                                    <UploadCloud className="w-4 h-4" />
+                                    Upload File
+                                </div>
+                            </button>
+                            <button
+                                onClick={() => setUploadMode('url')}
+                                className={cn(
+                                    'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-300',
+                                    uploadMode === 'url'
+                                        ? 'bg-black dark:bg-white text-white dark:text-black shadow-lg'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100',
+                                )}
+                            >
+                                <div className="flex items-center justify-center gap-2">
+                                    <Link2 className="w-4 h-4" />
+                                    Image URL
+                                </div>
+                            </button>
+                        </div>
+
+                        {/* Image Upload Section */}
                         <div className="space-y-3">
                             <AnimatePresence mode="wait">
-                                {image ? renderImagePreview() : renderDropZone()}
+                                {image ? (
+                                    renderImagePreview()
+                                ) : uploadMode === 'file' ? (
+                                    renderDropZone()
+                                ) : (
+                                    <motion.div
+                                        key="url-input"
+                                        className="space-y-3"
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -20 }}
+                                        transition={{ duration: 0.3 }}
+                                    >
+                                        <div className="space-y-2">
+                                            <label
+                                                htmlFor="image-url"
+                                                className="text-sm font-medium text-gray-900 dark:text-gray-100"
+                                            >
+                                                Enter Image URL
+                                            </label>
+                                            <div className="flex gap-2">
+                                                <Input
+                                                    id="image-url"
+                                                    type="url"
+                                                    placeholder="https://example.com/image.jpg"
+                                                    value={imageUrl}
+                                                    onChange={(e) => {
+                                                        setImageUrl(e.target.value);
+                                                        setUrlError('');
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            handleUrlLoad();
+                                                        }
+                                                    }}
+                                                    className="flex-1 px-4 py-2.5 border-2 border-gray-300 dark:border-gray-700 rounded-xl focus:border-black dark:focus:border-white transition-colors"
+                                                />
+                                                <Button
+                                                    onClick={handleUrlLoad}
+                                                    disabled={!imageUrl.trim()}
+                                                    className="px-6 bg-black dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-200 text-white dark:text-black font-medium shadow-lg disabled:opacity-50"
+                                                >
+                                                    Load
+                                                </Button>
+                                            </div>
+                                            {urlError && (
+                                                <motion.p
+                                                    className="text-sm text-red-600 dark:text-red-400"
+                                                    initial={{ opacity: 0, y: -5 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                >
+                                                    {urlError}
+                                                </motion.p>
+                                            )}
+                                        </div>
+                                        <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800">
+                                            <div className="flex items-start gap-3">
+                                                <Link2 className="w-5 h-5 text-gray-600 dark:text-gray-400 flex-shrink-0 mt-0.5" />
+                                                <div className="text-xs text-gray-600 dark:text-gray-400">
+                                                    <p className="font-medium mb-1">Paste a direct image URL</p>
+                                                    <p>
+                                                        The URL should end with .jpg, .png, .gif or similar image format
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
                             </AnimatePresence>
                         </div>
 

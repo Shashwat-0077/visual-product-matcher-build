@@ -1,1 +1,1 @@
--   add option to upload image via url
+-   fix the animation in the upload section
